@@ -12,7 +12,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0e1714;--sf:#17231f;--tx:#e6f0ec;--mu:#92a69d;--ac:#4fc9a4;--ac2:#1d3a31;--ln:#2a3d36;--in:#4fc9a4;--out:#ff8b7d;--key:#1d2c27}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,sans-serif}
-.app{max-width:480px;margin:0 auto;padding:10px 12px 0;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+.app{max-width:480px;margin:0 auto;padding:10px 12px 58px;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 .ad{flex:none;width:100%;height:50px;margin:8px 0}
 h1{font-size:20px;margin:4px 0 12px}
 .tabs{display:flex;gap:4px;background:var(--sf);padding:4px;border-radius:12px;border:1px solid var(--ln);margin-bottom:12px}
@@ -185,15 +185,38 @@ $('list').onclick=e=>{const id=e.target.dataset.id;if(id){data=data.filter(x=>x.
 render();
 </script>
 <script>
-/* ===== Pengaturan iklan AdMob (ganti saat rilis) ===== */
-const ADMOB_BANNER_ID='ca-app-pub-3940256099942544/6300978111'; /* ID uji coba Google */
-const ADMOB_TESTING=true; /* ubah ke false saat memakai ID asli */
+/* ===== Pengaturan iklan AdMob ===== */
+const ADMOB_BANNER_ID='ca-app-pub-1928461386631009/4374525436';
+const ADMOB_APP_OPEN_ID='ca-app-pub-1928461386631009/3624404758';
+const ADMOB_TESTING=false; /* ubah ke true jika ingin mengetes pakai ID uji coba */
+const TEST_BANNER_ID='ca-app-pub-3940256099942544/6300978111';
+const TEST_APP_OPEN_ID='ca-app-pub-3940256099942544/9257395921';
+
 (async()=>{
  const A=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AdMob;
  if(!A||!Capacitor.isNativePlatform())return;
+ const bannerId=ADMOB_TESTING?TEST_BANNER_ID:ADMOB_BANNER_ID;
+ const appOpenId=ADMOB_TESTING?TEST_APP_OPEN_ID:ADMOB_APP_OPEN_ID;
+
  try{
   await A.initialize({initializeForTesting:ADMOB_TESTING});
-  await A.showBanner({adId:ADMOB_BANNER_ID,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:ADMOB_TESTING});
+ }catch(e){console.log(e)}
+
+ try{
+  await A.showBanner({
+   adId:bannerId,
+   adSize:'ADAPTIVE_BANNER',
+   position:'BOTTOM_CENTER',
+   margin:0,
+   isTesting:ADMOB_TESTING
+  });
+ }catch(e){console.log(e)}
+
+ try{
+  if(typeof A.prepareAppOpenAd==='function'&&typeof A.showAppOpenAd==='function'){
+   await A.prepareAppOpenAd({adId:appOpenId,isTesting:ADMOB_TESTING});
+   await A.showAppOpenAd();
+  }
  }catch(e){console.log(e)}
 })();
 </script>
