@@ -1,9 +1,9 @@
-name: Build Android AAB
+name: Build Android APK dan AAB
 on: workflow_dispatch
 
 env:
   APP_NAME: Kalkulator Multifungsi
-  APP_ID: com.deenasty.kalkulatormultifungsi
+  APP_ID: com.melati.kalkulatormultifungsi
   ADMOB_APP_ID: ca-app-pub-3940256099942544~3347511713
 
 jobs:
@@ -30,22 +30,28 @@ jobs:
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
           npx cap sync android
 
-      - name: Build AAB
+      - name: Build APK dan AAB
         working-directory: android
-        run: ./gradlew bundleRelease
+        run: ./gradlew assembleRelease bundleRelease
 
-      - name: Tanda tangani AAB
+      - name: Tanda tangani
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > ks.jks
+          mkdir hasil
+          cp android/app/build/outputs/bundle/release/app-release.aab hasil/kalkulator.aab
           jarsigner -keystore ks.jks -storepass "$KS_PASS" -keypass "$KS_PASS" \
             -sigalg SHA256withRSA -digestalg SHA-256 \
-            android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+            hasil/kalkulator.aab "$KEY_ALIAS"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk hasil/aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:"$KS_PASS" --ks-key-alias "$KEY_ALIAS" --out hasil/kalkulator.apk hasil/aligned.apk
+          rm hasil/aligned.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: kalkulator-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: kalkulator-build
+          path: hasil
