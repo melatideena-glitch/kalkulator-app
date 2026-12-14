@@ -34,13 +34,34 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease bundleRelease
 
+      - name: Buat Keystore Baru dan Cetak Base64
+        run: |
+          keytool -genkeypair -v \
+            -keystore release-baru.jks \
+            -alias kalkulator_key \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass SandiKeystore123! \
+            -keypass SandiKeystore123! \
+            -dname "CN=Kalkulator App, OU=Dev, O=Pribadi, L=Jakarta, S=Jawa Barat, C=ID"
+
+          echo "=== SALIN TEKS BASE64 DI BAWAH INI (1 BARIS) ==="
+          base64 -w 0 release-baru.jks
+          echo ""
+          echo "=== AKHIR TEKS BASE64 ==="
+
       - name: Tanda tangani
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > ks.jks
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Error: Secret KEYSTORE_BASE64 kosong atau belum diatur!"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > ks.jks
           mkdir hasil
           cp android/app/build/outputs/bundle/release/app-release.aab hasil/kalkulator.aab
           jarsigner -keystore ks.jks -storepass "$KS_PASS" -keypass "$KS_PASS" \
